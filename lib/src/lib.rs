@@ -2,7 +2,7 @@
 mod cabinet;
 mod controller;
 mod convolver;
-#[cfg(windows)]
+#[cfg(not(target_arch = "wasm32"))]
 mod dialog;
 mod double;
 mod filters;

@@ -1,6 +1,6 @@
 # Bruttus
 
-Bruttus is a two-channel, high-gain valve amplifier with its own 4×12 and microphone, which you can swap for your own impulse responses. It runs as a VST3 plugin, as a Windows app and in the browser.
+Bruttus is a two-channel, high-gain valve amplifier with its own 4×12 and microphone, which you can swap for your own impulse responses. It runs as a VST3 plugin, as an app of its own and in the browser, on Windows, macOS and Linux.
 
 ![Bruttus editor](docs/editor.png)
 
@@ -10,15 +10,17 @@ The preamp starts from the published circuits of the Soldano SLO-100 and Decaton
 
 | Where | What it is for | How to get it |
 | --- | --- | --- |
-| **VST3 plugin** | Recording and playing in a DAW | [Download the **vst3** ZIP](https://github.com/fredimachado/Bruttus/releases/latest) for Windows x64, copy the whole `Bruttus.vst3` folder into your DAW's VST3 folder and rescan |
-| **Bruttus Live** | Playing through your audio interface without a DAW | [Download the **standalone** ZIP](https://github.com/fredimachado/Bruttus/releases/latest) for Windows x64, extract it and open `Bruttus Live.exe` |
+| **VST3 plugin** | Recording and playing in a DAW | [Download the **vst3** ZIP](https://github.com/fredimachado/Bruttus/releases/latest) for your system, copy the whole `Bruttus.vst3` folder into your DAW's VST3 folder and rescan |
+| **Bruttus Live** | Playing through your audio interface without a DAW | [Download the **standalone** ZIP](https://github.com/fredimachado/Bruttus/releases/latest) for your system, extract it and open Bruttus Live |
 | **Browser** | Trying the amplifier, with a dry guitar loop, a recording or your own guitar | [fredimachado.github.io/Bruttus](https://fredimachado.github.io/Bruttus/) |
 
 ### Bruttus Live
 
-Live opens your interface directly through ASIO and plays your guitar through the plugin beside it. Keep `Bruttus Live.exe` and the `Bruttus.vst3` folder together. The bar at the bottom picks the interface, Input 1 or 2, the buffer and the window size, and shows the levels and the latency the driver reports. Start with 128 samples. If you hear clicks, try 256.
+Live opens your interface directly, through ASIO on Windows, CoreAudio on macOS and ALSA on Linux, and plays your guitar through the plugin that comes with it. Keep the extracted folder together. In Audio Settings pick the interface, the input with your guitar and outputs 1-2. Start with 128 frames. If you hear clicks, try 256.
 
-Closing Live saves every control, both A and B, the impulse responses you loaded and the audio settings to `%APPDATA%\Bruttus\Live.xml`, and the next start restores them. Its [quick start](standalone/Quick%20start.txt) comes with the app.
+Closing Live saves every control, both A and B and the impulse responses you loaded, and the next start restores them. It does not read the session of Bruttus Live 0.1.0, which was another app. The quick start for [Windows](standalone/Quick%20start.txt), [macOS](standalone/Quick%20start%20macOS.txt) or [Linux](standalone/Quick%20start%20Linux.txt) comes with it.
+
+The builds are not signed by a known developer, so Windows and macOS warn about them or block them at first. The quick start says how to open Live on macOS.
 
 ### In the browser
 
@@ -77,7 +79,7 @@ npm run build
 
 This builds the plugin in `.soundor/dist/vst3` and the website in `.soundor/dist/web`. The website is a folder of static files that works on any host with HTTPS, also below a folder as on GitHub Pages. `gh workflow run pages.yml` deploys `main` to [fredimachado.github.io/Bruttus](https://fredimachado.github.io/Bruttus/).
 
-Bruttus Live also needs Visual Studio's C++ tools with CMake, and Git. The first build fetches JUCE into `work/`. The build ends with Live's own check, which plays the plugin in memory and saves and restores a session, without opening an audio device.
+Bruttus Live is the [standalone player](https://github.com/fredimachado/soundor/tree/ceec0f83c414ced98972320dc311724146f0a17d/hosts/vst3-host) of a Soundor fork, which `standalone/package.cmake` pins, downloads into `work/` and builds. It needs CMake, Ninja and a C++ compiler: on Windows, Visual Studio's C++ tools with CMake. On Linux it also needs the packages that the [release workflow](.github/workflows/release.yml) installs. The build ends with Live's own check, which plays the plugin in memory without opening an audio device.
 
 | Command | What it does |
 | --- | --- |
@@ -86,26 +88,29 @@ Bruttus Live also needs Visual Studio's C++ tools with CMake, and Git. The first
 | `npm run dev:web` | The same in the browser, with a dry guitar loop |
 | `npm run check` | Types, UI tests, Rust tests, formatting and Clippy |
 | `npm run package:win` | Builds the plugin and Bruttus Live, and lays them out in `staging/Bruttus` |
-| `npm start` | Opens Bruttus Live from there |
+| `npm run package:unix` | The same on macOS and Linux |
+| `npm start` | Opens Bruttus Live from there, on Windows |
 | `npm run serve:web` | Serves the built website at `http://localhost:4174/Bruttus/` |
 | `npm run test:vst3` | Tests the built VST3 in a host |
 | `npm run test:web` | Tests the website in Chromium, and the impulse responses in Firefox and WebKit too |
-| `npm run art` | Redraws the faceplate and the icon in `assets/` |
+| `npm run art` | Redraws the faceplate and the icons in `assets/` |
 
 Bruttus solves the whole circuit about 384,000 times a second, so it is heavy: about 14% of one core per channel on the development computer. A stereo input needs two channels, and so does Double. In the browser it used about 22% of the audio thread there, and 47% with Double, Input Boost and Input EQ on.
 
 ## Release
 
-Set the new version in `package.json` (`npm version --no-git-tag-version`), `lib/Cargo.toml`, `soundor.config.ts`, `standalone/asio/CMakeLists.txt` and `standalone/asio/main.cpp`, write `docs/releases/v<version>.md`, and push to `main`. Then run:
+Set the new version in `package.json` (`npm version --no-git-tag-version`), `lib/Cargo.toml` and `soundor.config.ts`, write `docs/releases/v<version>.md`, and push to `main`. Then run:
 
 ```powershell
-gh workflow run release.yml -f version=0.1.0
+gh workflow run release.yml -f version=0.2.0
 ```
 
-It runs every check, builds the plugin and Bruttus Live for Windows x64, publishes the release with checksums and deploys the browser version. Add `-f dry_run=true` to check and build without publishing anything.
+It runs every check, builds the plugin and Bruttus Live for Windows x64, Linux x86-64 and macOS on Apple silicon and Intel, publishes the release with checksums and deploys the browser version. Add `-f dry_run=true` to check and build without publishing anything, from any branch.
+
+The macOS builds are signed ad hoc. With the `APPLE_*` and `APP_STORE_CONNECT_*` secrets that the workflow names, it signs them with a Developer ID and has Apple notarize them.
 
 ## Licence
 
-Bruttus is licensed under the [MIT License](LICENSE), except for Bruttus Live in `standalone/asio`.
+Bruttus is licensed under the [MIT License](LICENSE), and so is the player that Bruttus Live is made from.
 
-Bruttus Live is built with [JUCE](https://juce.com) under its AGPLv3 option, so the app in `standalone/asio` is licensed under the [AGPL-3.0](standalone/asio/LICENSE). See its [notice](standalone/asio/NOTICE.txt). The plugin has no JUCE in it and is a separate work.
+The Windows build of Bruttus Live has Steinberg's ASIO SDK in it, used under its GPLv3 option. That app as a whole is therefore distributed under the [GPL-3.0](standalone/GPL-3.0.txt). The plugin has no ASIO in it and is a separate work. ASIO and VST are trademarks of Steinberg Media Technologies GmbH.

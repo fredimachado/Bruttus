@@ -1,0 +1,46 @@
+BRUTTUS LIVE    /    HIGH GAIN AMP                            macOS
+
+Choose the Apple silicon or Intel download for your Mac. Needs macOS 12 or
+newer. The plug-in is inside the app, so you can move the app anywhere.
+
+FIRST LAUNCH
+Unless a release says that Apple notarized it, macOS blocks the app at first.
+Open it once, then allow it in System Settings, Privacy & Security, with Open
+Anyway. If macOS still refuses, run this in Terminal with the app's path:
+  xattr -dr com.apple.quarantine "/Applications/Bruttus Live.app"
+Allow the microphone when macOS asks: that is how your interface's input
+reaches the amp.
+
+PLAY GUITAR
+Keep the headphone level low and turn off direct monitoring. Choose your
+interface, your guitar's mono input (for example, Mono 2), outputs 1-2 and 128
+frames. Click a value to open its list, and a row to select it. Click Start
+audio. Use Apply after changing settings. Try 64 frames for less delay, or 256
+if it crackles. Double runs a second amp, so it needs twice the processor time.
+
+Close normally to save every control, both A and B and the impulse responses
+you loaded. The player can reopen the last working interface by itself.
+
+YOUR OWN CABINET (IMPULSE RESPONSE)
+Load: click Load IR in the speaker rack and pick a WAV, mono or stereo.
+Cabinet must be on to hear it. IR level sets how loud it is.
+Clear: Built-in goes back to the amp's own cabinet.
+Sides: both play the same one. Click Link L/R to give each side its own, pick
+L or R beside it, then Load IR. You hear the right side with Double on.
+The response is saved with your session, so you may move or delete the WAV.
+
+PLAY A RECORDING
+Bruttus Live plays a guitar, not files. To hear the amp on a recording, use
+https://fredimachado.github.io/Bruttus/ or the VST3 in a DAW.
+
+USE IN A DAW
+Use the separate vst3 download. Copy Bruttus.vst3 to
+  ~/Library/Audio/Plug-Ins/VST3
+and rescan. If the DAW does not list it, run:
+  xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Bruttus.vst3
+Double needs a stereo output. A mono output gets both takes, mixed.
+To use another IR loader, turn Cabinet off and put it after Bruttus.
+
+LICENSE
+Bruttus is under the MIT License (LICENSE.txt). The app's Contents/Resources
+folder lists its parts in NOTICE.md and licenses. Source.txt links to the source.

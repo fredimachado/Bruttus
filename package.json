@@ -1,6 +1,6 @@
 {
   "name": "bruttus",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +13,7 @@
     "gen": "soundor gen",
     "art": "node scripts/art.ts && node scripts/icon.ts",
     "package:win": "npm run build:vst3 && powershell.exe -NoProfile -File standalone/package.ps1",
+    "package:unix": "npm run build:vst3 && bash standalone/package.sh",
     "start": "\"staging\\Bruttus\\Bruttus Live.exe\"",
     "serve:web": "node scripts/serve.ts 4174 Bruttus",
     "test": "vitest run",

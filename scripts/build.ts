@@ -26,7 +26,10 @@ if (flags.some((flag) => flag.includes(' '))) {
 }
 
 // These are added to the flags in .cargo/config.toml. RUSTFLAGS would replace them.
-const targets = ['X86_64_PC_WINDOWS_MSVC', 'WASM32_UNKNOWN_UNKNOWN'];
+const targets = [
+  'X86_64_PC_WINDOWS_MSVC', 'X86_64_UNKNOWN_LINUX_GNU', 'AARCH64_APPLE_DARWIN', 'X86_64_APPLE_DARWIN',
+  'WASM32_UNKNOWN_UNKNOWN',
+];
 const env = { ...process.env, ...Object.fromEntries(targets.map((target) => [`CARGO_TARGET_${target}_RUSTFLAGS`, flags.join(' ')])) };
 const { status } = spawnSync(
   process.execPath,

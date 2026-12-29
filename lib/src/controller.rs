@@ -15,6 +15,9 @@ use soundor::types::{IrResult, IrSide};
 pub struct LocalStore {
     /// What the processing was given, left and right.
     published: [Published; 2],
+    /// Closes the file dialog with the plugin.
+    #[cfg(target_os = "macos")]
+    pub(crate) panel: crate::dialog::Kept,
     /// The number of the last trim previewed, 0 before the first.
     previews: u32,
 }
@@ -155,29 +158,26 @@ impl Controller for PluginController {
 }
 
 impl NativeMethods for PluginController {
-    #[cfg(windows)]
+    #[cfg(not(target_arch = "wasm32"))]
     async fn choose_ir(
-        _ctx: AsyncTaskContext<Self>,
+        ctx: AsyncTaskContext<Self>,
         _side: IrSide,
         linked: bool,
     ) -> Result<IrResult, Error> {
-        match crate::dialog::choose_wav().await {
+        match crate::dialog::choose_wav(&ctx).await {
             Ok(Some((name, wav))) => Ok(read(&name, &wav, linked)),
             Ok(None) => Ok(IrResult::default()),
             Err(error) => Ok(failed(error)),
         }
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_arch = "wasm32")]
     async fn choose_ir(
         _ctx: AsyncTaskContext<Self>,
         _side: IrSide,
         _linked: bool,
     ) -> Result<IrResult, Error> {
-        // In the browser, the page chooses files itself.
-        Ok(failed(
-            "Files can only be chosen on Windows or in a browser.",
-        ))
+        Ok(failed("The page chooses files in the browser."))
     }
 
     async fn load_ir(

@@ -3,11 +3,8 @@ name: Release
 # Run by hand from main (Actions → Release → Run workflow, or
 # `gh workflow run release.yml -f version=0.1.0`). It checks and builds one
 # commit, then releases it as vX.Y.Z and deploys the browser version from it.
-# With dry_run it stops before anything is published; the zips are then on the
-# run's page.
-#
-# Windows x64 only: Bruttus Live plays through ASIO, and the plugin's file
-# dialog for impulse responses is Windows's.
+# With dry_run it stops before anything is published, from any branch; the zips
+# are then on the run's page.
 on:
   workflow_dispatch:
     inputs:
@@ -40,15 +37,13 @@ jobs:
         name: Verify release version
         env:
           VERSION: ${{ inputs.version }}
-          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REF" = refs/heads/main || test "$DRY_RUN" = true
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$VERSION" = "$(node -p 'require("./package.json").version')"
           grep -Fx "version = \"$VERSION\"" lib/Cargo.toml
           grep -F "name: 'Bruttus', version: '$VERSION'" soundor.config.ts
-          grep -F "project(BruttusLive VERSION $VERSION " standalone/asio/CMakeLists.txt
-          grep -F "getApplicationVersion() override { return \"$VERSION\"; }" standalone/asio/main.cpp
           test -f "docs/releases/v$VERSION.md"
           if [ -n "$(git ls-remote origin "refs/tags/v$VERSION")" ]; then
             echo "::error::v$VERSION is released already"
@@ -56,10 +51,15 @@ jobs:
           fi
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
+  # Each system has a file dialog of its own.
   check:
-    name: Check
+    name: Check (${{ matrix.os }})
     needs: version
-    runs-on: windows-2025
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
     permissions:
       contents: read
     steps:
@@ -80,20 +80,38 @@ jobs:
       - run: npm run test:web
 
   vst3:
-    name: VST3 tests
+    name: VST3 tests (${{ matrix.os }})
     needs: version
-    runs-on: windows-2025
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: npm run test:vst3
+      - if: runner.os == 'Windows'
+        run: npm run test:vst3
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb
+          xvfb-run -a -s "-screen 0 1920x1200x24" npm run test:vst3
 
   build:
-    name: Build (windows-x64)
+    name: Build (${{ matrix.platform }})
     needs: version
-    runs-on: windows-2025
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-x86_64, os: ubuntu-24.04 }
+          - { platform: macos-arm64, os: macos-15 }
+          - { platform: macos-x86_64, os: macos-15-intel }
+          - { platform: windows-x64, os: windows-2025 }
     defaults:
       run:
         shell: bash
@@ -102,35 +120,89 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+      # Signed with the Developer ID and notarized when the secrets exist, else ad hoc.
+      - if: runner.os == 'macOS'
+        uses: ./.github/actions/apple-signing
+        with:
+          certificate: ${{ secrets.APPLE_CERTIFICATE }}
+          certificate-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          team-id: ${{ secrets.APPLE_TEAM_ID }}
+          notary-key-id: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          notary-issuer-id: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          notary-private-key: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      # What Bruttus Live is built from, and a display for the checks.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build xvfb xauth libasound2-dev \
+            libx11-dev libxext-dev libxtst-dev libxcomposite-dev libxdamage-dev libxcursor-dev \
+            libxfixes-dev libxi-dev libxrandr-dev libgl-dev libegl-dev libdbus-1-dev
+      - if: runner.os == 'macOS'
+        run: command -v ninja || brew install ninja
       - run: npm run build:vst3
+      # Without this a host can crash when it quits (scripts/linux-pin.ts).
+      - if: runner.os == 'Linux'
+        run: readelf -d .soundor/dist/vst3/Bruttus.vst3/Contents/x86_64-linux/Bruttus.so | grep 'FLAGS_1.*NODELETE'
+      - if: runner.os == 'macOS'
+        run: |
+          plugin=.soundor/dist/vst3/Bruttus.vst3
+          if [ -n "${CODESIGN_IDENTITY:-}" ]; then
+            codesign --force --options runtime --timestamp --sign "$CODESIGN_IDENTITY" "$plugin"
+            codesign --verify --strict --verbose=2 "$plugin"
+            bash tools/notarize-macos.sh "$plugin"
+          fi
       # Tracktion's validator at its strictest, editor included. It is pinned,
       # and never part of the plugin or its build.
       - name: pluginval
         env:
           VERSION: v1.0.4
-          SHA256: c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab
         run: |
           dir="$RUNNER_TEMP/pluginval"
           mkdir -p "$dir"
-          curl -fsSL -o "$dir/pluginval.zip" "https://github.com/Tracktion/pluginval/releases/download/$VERSION/pluginval_Windows.zip"
-          echo "$SHA256 *$dir/pluginval.zip" | sha256sum --check
-          7z x -y -bd "-o$dir" "$dir/pluginval.zip" > /dev/null
-          "$dir/pluginval.exe" --strictness-level 10 --validate-in-process --validate .soundor/dist/vst3/Bruttus.vst3
+          display=()
+          case "$RUNNER_OS" in
+            Linux) sha=c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352 exe=pluginval
+              display=(xvfb-run -a -s "-screen 0 1920x1200x24") ;;
+            macOS) sha=3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f exe=pluginval.app/Contents/MacOS/pluginval ;;
+            Windows) sha=c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab exe=pluginval.exe ;;
+          esac
+          curl -fsSL -o "$dir/pluginval.zip" "https://github.com/Tracktion/pluginval/releases/download/$VERSION/pluginval_$RUNNER_OS.zip"
+          # macOS has no GNU sha256sum.
+          node -e 'const [, file, sha] = process.argv; const seen = require("crypto").createHash("sha256").update(require("fs").readFileSync(file)).digest("hex"); if (seen !== sha) throw new Error(`pluginval is ${seen}`);' "$dir/pluginval.zip" "$sha"
+          if [ "$RUNNER_OS" = Windows ]; then 7z x -y -bd "-o$dir" "$dir/pluginval.zip" > /dev/null; else unzip -q "$dir/pluginval.zip" -d "$dir"; chmod +x "$dir/$exe"; fi
+          ${display[@]+"${display[@]}"} "$dir/$exe" --strictness-level 10 --validate-in-process --validate .soundor/dist/vst3/Bruttus.vst3
       # Builds Bruttus Live and runs its own check on the finished folder.
-      - shell: pwsh
+      - if: runner.os == 'Windows'
+        shell: pwsh
         run: ./standalone/package.ps1
+      - if: runner.os != 'Windows'
+        env:
+          CC: clang
+          CXX: clang++
+          CMAKE_BUILD_PARALLEL_LEVEL: 4
+        run: bash standalone/package.sh
+      - if: runner.os == 'macOS'
+        run: |
+          if [ -n "${CODESIGN_IDENTITY:-}" ]; then bash tools/notarize-macos.sh "staging/Bruttus/Bruttus Live.app"; fi
       - name: Pack
         env:
-          TAG: ${{ needs.version.outputs.tag }}
+          NAME: Bruttus-${{ inputs.version }}-${{ matrix.platform }}
         run: |
-          out=$(cygpath -w "$RUNNER_TEMP")
-          name="Bruttus-${TAG#v}-windows-x64"
-          (cd staging && 7z a -tzip "$out\\$name-standalone.zip" Bruttus > /dev/null)
-          # The linker's .exp and .lib are build leftovers, not part of the plugin.
-          (cd .soundor/dist/vst3 && 7z a -tzip "$out\\$name-vst3.zip" Bruttus.vst3 '-xr!*.exp' '-xr!*.lib' > /dev/null)
+          pack() { # <folder> <what is in it> <zip>
+            cd "$1"
+            case "$RUNNER_OS" in
+              # The linker's .exp and .lib are build leftovers, not part of the plugin.
+              Windows) 7z a -tzip "$(cygpath -w "$3")" "$2" '-xr!*.exp' '-xr!*.lib' > /dev/null ;;
+              # ditto keeps the code signature and extended attributes zip drops.
+              macOS) ditto -c -k --keepParent "$2" "$3" ;;
+              *) zip -qry "$3" "$2" ;;
+            esac
+          }
+          (pack staging Bruttus "$RUNNER_TEMP/$NAME-standalone.zip")
+          (pack .soundor/dist/vst3 Bruttus.vst3 "$RUNNER_TEMP/$NAME-vst3.zip")
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages-windows-x64
+          name: packages-${{ matrix.platform }}
           path: ${{ runner.temp }}/Bruttus-*.zip
           if-no-files-found: error
           retention-days: 7
@@ -157,7 +229,10 @@ jobs:
       - name: Checksums
         working-directory: ${{ runner.temp }}/release
         run: |
-          for kind in vst3 standalone; do test -f "Bruttus-${TAG#v}-windows-x64-$kind.zip"; done
+          # Every platform, both kinds: a missing zip fails here, not in a release.
+          for platform in linux-x86_64 macos-arm64 macos-x86_64 windows-x64; do
+            for kind in vst3 standalone; do test -f "Bruttus-${TAG#v}-$platform-$kind.zip"; done
+          done
           sha256sum Bruttus-*.zip > SHA256SUMS
           cat SHA256SUMS
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4

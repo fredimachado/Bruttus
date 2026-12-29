@@ -64,7 +64,7 @@ Bruttus saves the response itself, not where the file was. Once it is loaded you
 | Where you play | Where the response is kept |
 | --- | --- |
 | DAW | In the project, with the rest of the plugin's settings |
-| Bruttus Live | In `%APPDATA%\Bruttus\Live.xml`, written when you close Live normally |
+| Bruttus Live | In Live's session, written when you close it normally: under `%LOCALAPPDATA%\Soundor` on Windows, `~/Library/Application Support/Soundor` on macOS and `~/.config/soundor` on Linux |
 | Browser | In that browser's storage. It is still there after a reload |
 
 Your presets do not hold responses. A version of Bruttus from before this feature opens such a session with the built-in cabinet, and drops the responses when it saves.

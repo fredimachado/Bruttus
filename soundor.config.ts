@@ -2,6 +2,12 @@ import { defineSoundorConfig, type Float32Parameter } from '@soundor/config';
 import { vst3Runtime } from '@soundor/vst3-runtime';
 import { webRuntime } from '@soundor/web-runtime';
 
+import { pinOnLinux } from './scripts/linux-pin';
+
+// Linux only: a host can crash on quit without this (scripts/linux-pin.ts says
+// why). Soundor's builder evaluates this config in the process that links.
+pinOnLinux(process.platform, process.env);
+
 const knob = (label: string, value: number, min = 0, max = 10, unit?: string) => ({
   type: 'float32', label, min, max, ...(unit ? { unit } : {}), step: 0.1, default: value,
 } as const);
@@ -51,9 +57,15 @@ const front = {
 // 100,000 values in all, on every runtime, or none of it loads: two of these fit.
 const IR_WORDS = 38_434;
 
+// The crates of macOS's file dialog come without a license file, and Soundor
+// does not build without one. It asks for two that are not compiled in: dispatch2,
+// optional in objc2-core-foundation, and objc2-uniform-type-identifiers, which
+// only rfd has a use for.
+const objc2 = { license: 'MIT', file: './licenses/objc2.md' };
+
 export default defineSoundorConfig({
   plugin: {
-    id: 'io.github.fredimachado.bruttus', name: 'Bruttus', version: '0.1.0',
+    id: 'io.github.fredimachado.bruttus', name: 'Bruttus', version: '0.2.0',
     vendor: { name: 'Fredi Machado' }, kind: 'effect', categories: ['distortion'],
   },
   audio: {
@@ -70,6 +82,18 @@ export default defineSoundorConfig({
     // What the amplifier takes to come to rest (1 s), then the length of a
     // loaded impulse response.
     tail: { mode: 'dynamic' },
+  },
+  licenses: {
+    crates: {
+      block2: objc2,
+      dispatch2: objc2,
+      objc2,
+      'objc2-app-kit': objc2,
+      'objc2-core-foundation': objc2,
+      'objc2-encode': objc2,
+      'objc2-foundation': objc2,
+      'objc2-uniform-type-identifiers': objc2,
+    },
   },
   editor: {
     width: 1200, height: 832, resizable: true,

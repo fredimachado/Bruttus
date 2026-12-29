@@ -1,0 +1,43 @@
+BRUTTUS LIVE    /    HIGH GAIN AMP                            Linux x86-64
+
+Extract the whole folder. Keep the plugins folder beside Bruttus Live.
+In a terminal in that folder run ./"Bruttus Live" under X11 or XWayland.
+Built on Ubuntu 24.04, so it needs a system about as new as that.
+
+PLAY GUITAR
+Keep the headphone level low and turn off direct monitoring. Choose the card
+name followed by (hw:CARD=...,DEV=...) for input and output. That is direct
+ALSA access. If it is marked unavailable, close other apps using it and click
+Refresh. Select your guitar's mono input (for example, Mono 2), outputs 1-2,
+128 frames and 3 ALSA periods. Click Start audio. Use Apply after changing
+settings.
+
+Sample rate lists what works for both input and output. Auto prefers 44100 Hz,
+then 48000 Hz. If you hear clicks, watch the buffer error counts. If they keep
+rising, try 192 frames, then 256. For less delay on a stable system try 2
+periods. Double runs a second amp, so it needs twice the processor time.
+
+Close normally to save every control, both A and B and the impulse responses
+you loaded. The player can reopen the last working interface by itself.
+
+YOUR OWN CABINET (IMPULSE RESPONSE)
+Load: click Load IR in the speaker rack and pick a WAV, mono or stereo. The
+file window needs zenity or an XDG desktop portal. Cabinet must be on to hear
+it. IR level sets how loud it is.
+Clear: Built-in goes back to the amp's own cabinet.
+Sides: both play the same one. Click Link L/R to give each side its own, pick
+L or R beside it, then Load IR. You hear the right side with Double on.
+The response is saved with your session, so you may move or delete the WAV.
+
+PLAY A RECORDING
+Bruttus Live plays a guitar, not files. To hear the amp on a recording, use
+https://fredimachado.github.io/Bruttus/ or the VST3 in a DAW.
+
+USE IN A DAW
+Use the separate vst3 download. Copy the whole Bruttus.vst3 folder to ~/.vst3
+and rescan. Double needs a stereo output. A mono output gets both takes, mixed.
+To use another IR loader, turn Cabinet off and put it after Bruttus.
+
+LICENSE
+Bruttus is under the MIT License (LICENSE.txt). NOTICE.md and licenses list the
+app's parts. Source.txt links to the source.

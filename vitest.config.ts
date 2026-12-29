@@ -9,7 +9,7 @@ export default defineConfig({
     environment: 'soundor',
     // They import soundor:* modules, which only the plugin above resolves.
     server: { deps: { inline: ['@soundor/components', '@soundor/icons'] } },
-    include: ['src/**/__tests__/*.spec.{ts,tsx}'],
+    include: ['src/**/__tests__/*.spec.{ts,tsx}', 'scripts/__tests__/*.spec.ts'],
     setupFiles: ['src/app/__tests__/setup.ts'],
   },
 });

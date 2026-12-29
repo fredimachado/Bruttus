@@ -1,50 +1,43 @@
-BRUTTUS    /    HIGH GAIN AMP                                 Windows x64
+BRUTTUS LIVE    /    HIGH GAIN AMP                            Windows x64
 
-Keep Bruttus Live.exe and the Bruttus.vst3 folder together.
+Keep Bruttus Live.exe and the Bruttus Live.vst3 folder together.
 
-PLAY GUITAR THROUGH YOUR AUDIO INTERFACE (BRUTTUS LIVE)
-Bruttus Live talks to your interface through ASIO, with the smallest buffers
-it offers. Install your interface's ASIO driver and connect it. An interface
-with no driver of its own can use a generic one such as ASIO4ALL or
-FlexASIO. Start with the headphone level low and the interface's monitor
-mix toward the computer, so its clean direct monitor stays out of the mix.
-Plug the guitar into Input 2 and open Bruttus Live.exe. With one ASIO driver
-installed it plays immediately; with several, choose your interface in the
-Audio interface list. Close other apps that use the interface first.
-Start with 128 samples and Double off. If you hear clicks, try 256. If your
-driver offers 64 and the sound stays clean, try that. Double runs a second
-amp, so it needs twice the processor time.
-The bottom bar can select Input 1 or 2, the buffer and the window size. Mute
-silences the amp. Windows audio (WASAPI) is not used: Live needs an ASIO
-driver.
+PLAY GUITAR
+Install your interface's ASIO driver. An interface with no driver of its own
+can use a generic one such as ASIO4ALL or FlexASIO. Keep the headphone level
+low and turn off direct monitoring. Close other apps that hold the driver.
 
-WHAT IT REMEMBERS
-Closing Live saves every control, both A and B, the impulse responses you
-loaded, the interface, input channel, buffer, window size and Mute. The next
-launch restores them. If Unmute is shown, click it to hear the amp. Reset
-restores the amp's defaults and the built-in cabinet, and keeps the interface,
-input channel and Mute. For a completely fresh start, close Live and rename
-Live.xml in %APPDATA%\Bruttus.
+Open Bruttus Live.exe. In Audio Settings, select the driver, the mono input
+your guitar uses (for example, input 2), outputs 1-2 and 128 frames. Click
+Apply. To reopen Audio Settings, press Alt+Space and choose it from the menu.
+Try 64 frames for less delay, or 256 if it crackles. Double runs a second amp,
+so it needs twice the processor time.
+
+Size scales the editor. Volume and Mute affect monitoring and reset when you
+reopen the app. Close normally to save every control, both A and B and the
+impulse responses you loaded. The player remembers a working routing and may
+start playing on launch. It does not read the Live.xml of Bruttus Live 0.1.0.
 
 YOUR OWN CABINET (IMPULSE RESPONSE)
 Load: click Load IR in the speaker rack and pick a WAV, mono or stereo.
 Cabinet must be on to hear it. IR level sets how loud it is.
 Clear: Built-in goes back to the amp's own cabinet.
 Sides: both play the same one. Click Link L/R to give each side its own, pick
-L or R beside it, then Load IR. You hear the right side with Double on. A
-stereo file loaded while linked fills both sides.
-Recall: the response is saved with your session, so you may move or delete
-the WAV. Presets and A/B leave it alone.
+L or R beside it, then Load IR. You hear the right side with Double on.
+The response is saved with your session, so you may move or delete the WAV.
 
 PLAY A RECORDING
 Bruttus Live plays a guitar, not files. To hear the amp on a recording, use
-the browser version or the VST3 in a DAW.
+https://fredimachado.github.io/Bruttus/ or the VST3 in a DAW.
 
 USE IN A DAW
-Copy the whole Bruttus.vst3 folder into a path your DAW scans and rescan.
-The standard folder is C:\Program Files\Common Files\VST3.
+Use the separate vst3 download. Copy the whole Bruttus.vst3 folder to
+C:\Program Files\Common Files\VST3 and rescan.
 Double needs a stereo output. A mono output gets both takes, mixed.
 To use another IR loader, turn Cabinet off and put it after Bruttus.
 
 LICENSE
-Bruttus Live is AGPL-3.0 (LICENSE.txt, NOTICE.txt).
+The Windows app has Steinberg's ASIO SDK in it, used under the GNU General
+Public License, version 3 (LICENSE.txt), so the app is under that license as a
+whole. Source.txt links to its source. NOTICES.txt and licenses list its parts.
+Bruttus itself is under the MIT License.
