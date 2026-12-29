@@ -94,6 +94,16 @@ Bruttus Live also needs Visual Studio's C++ tools with CMake, and Git. The first
 
 Bruttus solves the whole circuit about 384,000 times a second, so it is heavy: about 14% of one core per channel on the development computer. A stereo input needs two channels, and so does Double. In the browser it used about 22% of the audio thread there, and 47% with Double, Input Boost and Input EQ on.
 
+## Release
+
+Set the new version in `package.json` (`npm version --no-git-tag-version`), `lib/Cargo.toml`, `soundor.config.ts`, `standalone/asio/CMakeLists.txt` and `standalone/asio/main.cpp`, write `docs/releases/v<version>.md`, and push to `main`. Then run:
+
+```powershell
+gh workflow run release.yml -f version=0.1.0
+```
+
+It runs every check, builds the plugin and Bruttus Live for Windows x64, publishes the release with checksums and deploys the browser version. Add `-f dry_run=true` to check and build without publishing anything.
+
 ## Licence
 
 Bruttus is licensed under the [MIT License](LICENSE), except for Bruttus Live in `standalone/asio`.

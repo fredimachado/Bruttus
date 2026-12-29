@@ -1,0 +1,188 @@
+name: Release
+
+# Run by hand from main (Actions → Release → Run workflow, or
+# `gh workflow run release.yml -f version=0.1.0`). It checks and builds one
+# commit, then releases it as vX.Y.Z and deploys the browser version from it.
+# With dry_run it stops before anything is published; the zips are then on the
+# run's page.
+#
+# Windows x64 only: Bruttus Live plays through ASIO, and the plugin's file
+# dialog for impulse responses is Windows's.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version in package.json (e.g. 0.1.0)
+        type: string
+        required: true
+      dry_run:
+        description: Check and build only, publish nothing
+        type: boolean
+        default: false
+
+concurrency:
+  group: bruttus-release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: version
+        name: Verify release version
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$VERSION" = "$(node -p 'require("./package.json").version')"
+          grep -Fx "version = \"$VERSION\"" lib/Cargo.toml
+          grep -F "name: 'Bruttus', version: '$VERSION'" soundor.config.ts
+          grep -F "project(BruttusLive VERSION $VERSION " standalone/asio/CMakeLists.txt
+          grep -F "getApplicationVersion() override { return \"$VERSION\"; }" standalone/asio/main.cpp
+          test -f "docs/releases/v$VERSION.md"
+          if [ -n "$(git ls-remote origin "refs/tags/v$VERSION")" ]; then
+            echo "::error::v$VERSION is released already"
+            exit 1
+          fi
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Check
+    needs: version
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: npm run check
+
+  browser:
+    name: Browser
+    needs: version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:web
+
+  vst3:
+    name: VST3 tests
+    needs: version
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: npm run test:vst3
+
+  build:
+    name: Build (windows-x64)
+    needs: version
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: npm run build:vst3
+      # Tracktion's validator at its strictest, editor included. It is pinned,
+      # and never part of the plugin or its build.
+      - name: pluginval
+        env:
+          VERSION: v1.0.4
+          SHA256: c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab
+        run: |
+          dir="$RUNNER_TEMP/pluginval"
+          mkdir -p "$dir"
+          curl -fsSL -o "$dir/pluginval.zip" "https://github.com/Tracktion/pluginval/releases/download/$VERSION/pluginval_Windows.zip"
+          echo "$SHA256 *$dir/pluginval.zip" | sha256sum --check
+          7z x -y -bd "-o$dir" "$dir/pluginval.zip" > /dev/null
+          "$dir/pluginval.exe" --strictness-level 10 --validate-in-process --validate .soundor/dist/vst3/Bruttus.vst3
+      # Builds Bruttus Live and runs its own check on the finished folder.
+      - shell: pwsh
+        run: ./standalone/package.ps1
+      - name: Pack
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          out=$(cygpath -w "$RUNNER_TEMP")
+          name="Bruttus-${TAG#v}-windows-x64"
+          (cd staging && 7z a -tzip "$out\\$name-standalone.zip" Bruttus > /dev/null)
+          # The linker's .exp and .lib are build leftovers, not part of the plugin.
+          (cd .soundor/dist/vst3 && 7z a -tzip "$out\\$name-vst3.zip" Bruttus.vst3 '-xr!*.exp' '-xr!*.lib' > /dev/null)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-windows-x64
+          path: ${{ runner.temp }}/Bruttus-*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish
+    needs: [version, check, browser, vst3, build]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/release
+      - name: Checksums
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          for kind in vst3 standalone; do test -f "Bruttus-${TAG#v}-windows-x64-$kind.zip"; done
+          sha256sum Bruttus-*.zip > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-checksums: ${{ runner.temp }}/release/SHA256SUMS
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create the draft from the tested commit
+        run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --draft --title "Bruttus $TAG" \
+            --notes-file "docs/releases/$TAG.md"
+      - name: Upload to the draft release
+        working-directory: ${{ runner.temp }}/release
+        run: gh release upload "$TAG" Bruttus-*.zip SHA256SUMS
+      - name: Publish the release
+        run: gh release edit "$TAG" --draft=false --latest
+
+  pages:
+    name: Pages
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: ${{ github.sha }}
