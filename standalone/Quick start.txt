@@ -1,0 +1,50 @@
+BRUTTUS    /    HIGH GAIN AMP                                 Windows x64
+
+Keep Bruttus Live.exe and the Bruttus.vst3 folder together.
+
+PLAY GUITAR THROUGH YOUR AUDIO INTERFACE (BRUTTUS LIVE)
+Bruttus Live talks to your interface through ASIO, with the smallest buffers
+it offers. Install your interface's ASIO driver and connect it. An interface
+with no driver of its own can use a generic one such as ASIO4ALL or
+FlexASIO. Start with the headphone level low and the interface's monitor
+mix toward the computer, so its clean direct monitor stays out of the mix.
+Plug the guitar into Input 2 and open Bruttus Live.exe. With one ASIO driver
+installed it plays immediately; with several, choose your interface in the
+Audio interface list. Close other apps that use the interface first.
+Start with 128 samples and Double off. If you hear clicks, try 256. If your
+driver offers 64 and the sound stays clean, try that. Double runs a second
+amp, so it needs twice the processor time.
+The bottom bar can select Input 1 or 2, the buffer and the window size. Mute
+silences the amp. Windows audio (WASAPI) is not used: Live needs an ASIO
+driver.
+
+WHAT IT REMEMBERS
+Closing Live saves every control, both A and B, the impulse responses you
+loaded, the interface, input channel, buffer, window size and Mute. The next
+launch restores them. If Unmute is shown, click it to hear the amp. Reset
+restores the amp's defaults and the built-in cabinet, and keeps the interface,
+input channel and Mute. For a completely fresh start, close Live and rename
+Live.xml in %APPDATA%\Bruttus.
+
+YOUR OWN CABINET (IMPULSE RESPONSE)
+Load: click Load IR in the speaker rack and pick a WAV, mono or stereo.
+Cabinet must be on to hear it. IR level sets how loud it is.
+Clear: Built-in goes back to the amp's own cabinet.
+Sides: both play the same one. Click Link L/R to give each side its own, pick
+L or R beside it, then Load IR. You hear the right side with Double on. A
+stereo file loaded while linked fills both sides.
+Recall: the response is saved with your session, so you may move or delete
+the WAV. Presets and A/B leave it alone.
+
+PLAY A RECORDING
+Bruttus Live plays a guitar, not files. To hear the amp on a recording, use
+the browser version or the VST3 in a DAW.
+
+USE IN A DAW
+Copy the whole Bruttus.vst3 folder into a path your DAW scans and rescan.
+The standard folder is C:\Program Files\Common Files\VST3.
+Double needs a stereo output. A mono output gets both takes, mixed.
+To use another IR loader, turn Cabinet off and put it after Bruttus.
+
+LICENSE
+Bruttus Live is AGPL-3.0 (LICENSE.txt, NOTICE.txt).
