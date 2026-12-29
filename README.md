@@ -94,6 +94,8 @@ Bruttus Live also needs Visual Studio's C++ tools with CMake, and Git. The first
 
 Bruttus solves the whole circuit about 384,000 times a second, so it is heavy: about 14% of one core per channel on the development computer. A stereo input needs two channels, and so does Double. In the browser it used about 22% of the audio thread there, and 47% with Double, Input Boost and Input EQ on.
 
-## Licence of Bruttus Live
+## Licence
+
+Bruttus is licensed under the [MIT License](LICENSE), except for Bruttus Live in `standalone/asio`.
 
 Bruttus Live is built with [JUCE](https://juce.com) under its AGPLv3 option, so the app in `standalone/asio` is licensed under the [AGPL-3.0](standalone/asio/LICENSE). See its [notice](standalone/asio/NOTICE.txt). The plugin has no JUCE in it and is a separate work.
