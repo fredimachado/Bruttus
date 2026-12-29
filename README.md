@@ -10,8 +10,8 @@ The preamp starts from the published circuits of the Soldano SLO-100 and Decaton
 
 | Where | What it is for | How to get it |
 | --- | --- | --- |
-| **VST3 plugin** | Recording and playing in a DAW | `npm run build:vst3`, then copy `.soundor/dist/vst3/Bruttus.vst3` into your DAW's VST3 folder and rescan |
-| **Bruttus Live** | Playing through your audio interface without a DAW | `npm run package:win`, then open `staging/Bruttus/Bruttus Live.exe` |
+| **VST3 plugin** | Recording and playing in a DAW | [Download the **vst3** ZIP](https://github.com/fredimachado/Bruttus/releases/latest) for Windows x64, copy the whole `Bruttus.vst3` folder into your DAW's VST3 folder and rescan |
+| **Bruttus Live** | Playing through your audio interface without a DAW | [Download the **standalone** ZIP](https://github.com/fredimachado/Bruttus/releases/latest) for Windows x64, extract it and open `Bruttus Live.exe` |
 | **Browser** | Trying the amplifier, with a dry guitar loop, a recording or your own guitar | [fredimachado.github.io/Bruttus](https://fredimachado.github.io/Bruttus/) |
 
 ### Bruttus Live
