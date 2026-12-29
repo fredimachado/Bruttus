@@ -88,6 +88,8 @@ function build(): void {
   // Shows each channel's level, so the player can see which input carries the guitar.
   const startMeter = async () => {
     stopMeter();
+    // The panel may have been closed while it listed the devices.
+    if (!dialog.open) return;
     const mine = asked;
     channelList.replaceChildren();
     channelNote.textContent = 'Play your guitar and pick the channel that moves.';

@@ -48,19 +48,32 @@ test('the guitar input plays the chosen channel of the chosen device through the
   await expect.poll(() => outputLevel(page), { intervals: [50], timeout: 10_000 }).toBeGreaterThan(-35);
 });
 
+// Makes listing the devices take a while, and opening one longer. Keeps every stream opened.
+const slowDevices = (page: Page) => page.addInitScript(() => {
+  const devices = navigator.mediaDevices;
+  const list = devices.enumerateDevices.bind(devices);
+  const open = devices.getUserMedia.bind(devices);
+  const wait = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
+  const streams: MediaStream[] = [];
+  Object.assign(window, { streams });
+  devices.enumerateDevices = async () => {
+    await wait(200);
+    return list();
+  };
+  devices.getUserMedia = async (wanted) => {
+    const stream = await open(wanted);
+    streams.push(stream);
+    await wait(400);
+    return stream;
+  };
+});
+/** Whether each stream opened so far is still listening. */
+const listening = (page: Page) => page.evaluate(() => (window as unknown as { streams: MediaStream[] }).streams
+  .map((stream) => stream.getTracks().some((track) => track.readyState === 'live')));
+const live = async (page: Page) => (await listening(page)).filter(Boolean).length;
+
 test('a device chosen while another one opens is the only one listened to', async ({ page }) => {
-  await page.addInitScript(() => {
-    const devices = navigator.mediaDevices;
-    const open = devices.getUserMedia.bind(devices);
-    const streams: MediaStream[] = [];
-    Object.assign(window, { streams });
-    devices.getUserMedia = async (wanted) => {
-      const stream = await open(wanted);
-      streams.push(stream);
-      await new Promise((resolve) => { setTimeout(resolve, 300); });
-      return stream;
-    };
-  });
+  await slowDevices(page);
   await openPlugin(page);
   await openDevices(page);
   const input = dialog(page).getByLabel('Input device');
@@ -69,13 +82,38 @@ test('a device chosen while another one opens is the only one listened to', asyn
   await input.selectOption({ index: 0 });
   const meter = dialog(page).getByRole('meter', { name: 'Channel 1 level' });
   await expect(meter).toHaveCount(1);
-  await page.waitForTimeout(700);
+  // Long enough for every device asked for to have opened.
+  await page.waitForTimeout(800);
   await expect(meter).toHaveCount(1);
-  const open = () => page.evaluate(() => (window as unknown as { streams: MediaStream[] }).streams
-    .filter((stream) => stream.getTracks().some((track) => track.readyState === 'live')).length);
-  expect(await open()).toBe(1);
+  expect(await live(page)).toBe(1);
   await dialog(page).getByRole('button', { name: 'Close' }).click();
-  await expect.poll(open).toBe(0);
+  await expect.poll(() => live(page)).toBe(0);
+});
+
+test('closing Devices while it still lists them never opens the microphone', async ({ page }) => {
+  await slowDevices(page);
+  await openPlugin(page);
+  await openDevices(page);
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+  await page.waitForTimeout(1000);
+  expect(await listening(page)).toEqual([]);
+});
+
+test('closing Devices while the microphone opens closes it, also when Devices opens again at once', async ({ page }) => {
+  await slowDevices(page);
+  await openPlugin(page);
+  const close = dialog(page).getByRole('button', { name: 'Close' });
+  await openDevices(page);
+  await expect.poll(() => live(page), { intervals: [20] }).toBe(1);
+  await close.click();
+  await openDevices(page);
+  const meter = dialog(page).getByRole('meter', { name: 'Channel 1 level' });
+  await expect(meter).toHaveCount(1);
+  await page.waitForTimeout(800);
+  await expect(meter).toHaveCount(1);
+  expect(await listening(page)).toEqual([false, true]);
+  await close.click();
+  await expect.poll(() => live(page)).toBe(0);
 });
 
 test('one channel is heard alone, and the mix has them all', async ({ page }) => {
