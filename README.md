@@ -12,7 +12,7 @@ The preamp starts from the published circuits of the Soldano SLO-100 and Decaton
 | --- | --- | --- |
 | **VST3 plugin** | Recording and playing in a DAW | `npm run build:vst3`, then copy `.soundor/dist/vst3/Bruttus.vst3` into your DAW's VST3 folder and rescan |
 | **Bruttus Live** | Playing through your audio interface without a DAW | `npm run package:win`, then open `staging/Bruttus/Bruttus Live.exe` |
-| **Browser** | Trying the amplifier, with a dry guitar loop, a recording or your own guitar | `npm run build:web`, then `npm run serve:web` and open `http://localhost:4174/Bruttus/` |
+| **Browser** | Trying the amplifier, with a dry guitar loop, a recording or your own guitar | [fredimachado.github.io/Bruttus](https://fredimachado.github.io/Bruttus/) |
 
 ### Bruttus Live
 
@@ -75,7 +75,7 @@ npm install
 npm run build
 ```
 
-This builds the plugin in `.soundor/dist/vst3` and the website in `.soundor/dist/web`. The website is a folder of static files that works on any host with HTTPS, also below a folder as on GitHub Pages.
+This builds the plugin in `.soundor/dist/vst3` and the website in `.soundor/dist/web`. The website is a folder of static files that works on any host with HTTPS, also below a folder as on GitHub Pages. `gh workflow run pages.yml` deploys `main` to [fredimachado.github.io/Bruttus](https://fredimachado.github.io/Bruttus/).
 
 Bruttus Live also needs Visual Studio's C++ tools with CMake, and Git. The first build fetches JUCE into `work/`. The build ends with Live's own check, which plays the plugin in memory and saves and restores a session, without opening an audio device.
 
@@ -87,7 +87,7 @@ Bruttus Live also needs Visual Studio's C++ tools with CMake, and Git. The first
 | `npm run check` | Types, UI tests, Rust tests, formatting and Clippy |
 | `npm run package:win` | Builds the plugin and Bruttus Live, and lays them out in `staging/Bruttus` |
 | `npm start` | Opens Bruttus Live from there |
-| `npm run serve:web` | Serves the built website on this computer |
+| `npm run serve:web` | Serves the built website at `http://localhost:4174/Bruttus/` |
 | `npm run test:vst3` | Tests the built VST3 in a host |
 | `npm run test:web` | Tests the website in Chromium, and the impulse responses in Firefox and WebKit too |
 | `npm run art` | Redraws the faceplate and the icon in `assets/` |
